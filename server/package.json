@@ -5,9 +5,13 @@
   "description": "Backend de l'application WaveGuard",
   "type": "module",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13.0 <27.0.0"
+  },
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test"
   },
   "dependencies": {
     "cors": "^2.8.5",
