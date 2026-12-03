@@ -4,10 +4,14 @@
   "version": "1.0.0",
   "description": "Backend de l'application WaveGuard",
   "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "admin:promote": "node src/scripts/promoteAdmin.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
