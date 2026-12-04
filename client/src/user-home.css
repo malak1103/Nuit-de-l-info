@@ -45,7 +45,7 @@
   isolation: isolate;
   display: flex;
   align-items: flex-start;
-  min-height: clamp(580px, 60.8vw, 900px);
+  min-height: clamp(600px, 65vw, 940px);
   padding: clamp(96px, 11vw, 160px) 7.2% 170px;
   background: #d7eced;
   scroll-margin-top: 110px;
@@ -55,11 +55,11 @@
   z-index: -2;
   inset: -10px;
   content: "";
-  background-image: url("/images/user-home-hero.png");
-  background-position: center 47%;
-  background-size: 100% 100%;
-  filter: blur(2px);
-  transform: scale(1.005);
+  background-image: url("/images/user-home-hero-source.png");
+  background-position: center center;
+  background-size: cover;
+  filter: blur(1.5px);
+  transform: scale(1.015);
 }
 .user-hero::after {
   position: absolute;
@@ -77,12 +77,29 @@
 .start-session-button { background: #fff; color: var(--ocean); }
 .choose-spot-button { background: var(--ocean); color: #fff; }
 .hero-actions button:disabled { opacity: .7; cursor: wait; }
-.hero-wave { position: absolute; z-index: 1; bottom: -1px; left: 0; display: block; width: 100%; height: clamp(64px, 8.3vw, 120px); overflow: visible; }
+.hero-wave { position: absolute; z-index: 1; bottom: -1px; left: 0; display: block; width: 100%; height: clamp(72px, 8.3vw, 120px); overflow: visible; }
 .hero-wave path { fill: #f5fdff; }
 .live-session-chip { display: inline-flex; align-items: center; gap: 9px; margin-top: 18px; padding: 10px 14px; border-radius: 100px; background: #fff; box-shadow: 0 3px 10px #001e3b22; font-size: 14px; font-weight: 700; }
 .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #12a055; box-shadow: 0 0 0 4px #12a05524; }
 .home-status { max-width: 600px; margin: 14px 0 0; padding: 12px 16px; border-radius: 8px; background: #ffffffd9; font-size: 14px; }
 .home-status-error { color: #a22d36; }
+
+.session-history-section { padding: clamp(42px, 5vw, 72px) 8.5%; background: #f5fdff; scroll-margin-top: 85px; }
+.session-history-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; max-width: 1200px; margin: 0 auto 24px; }
+.session-history-heading .section-eyebrow { margin-bottom: 8px; }
+.session-history-heading h2 { margin: 0; color: var(--ocean); font-size: clamp(25px, 2.2vw, 33px); }
+.session-history-heading > span { padding: 9px 14px; border-radius: 99px; background: #dff4f7; color: #287d8b; font-size: 14px; font-weight: 700; }
+.session-history-empty { max-width: 1200px; margin: 0 auto; padding: 22px; border: 1px dashed #9fcbd7; border-radius: 12px; color: #52789a; text-align: center; }
+.session-history-list { display: grid; gap: 12px; max-width: 1200px; margin: auto; }
+.session-history-card { display: flex; align-items: center; gap: 18px; padding: 16px 20px; border: 1px solid #d5e8ef; border-radius: 13px; background: white; box-shadow: 0 4px 12px rgb(3 52 92 / 5%); }
+.session-history-active { border-color: #54b9a2; background: #f3fffb; }
+.session-history-icon { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #e6f4f8; color: #258ca0; font-size: 25px; }
+.session-history-info { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.session-history-info strong { overflow: hidden; color: var(--ocean); font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.session-history-info span, .session-history-info small { color: #6a849b; font-size: 13px; }
+.session-history-duration { display: grid; justify-items: end; gap: 4px; }
+.session-history-duration strong { color: #167c89; font-size: 17px; font-variant-numeric: tabular-nums; }
+.session-history-duration span { color: #718ba0; font-size: 12px; }
 
 .report-section {
   position: relative;
@@ -121,7 +138,8 @@
 .report-photo-frame { position: relative; padding: 18px; }
 .report-photo-frame::before { position: absolute; inset: 0 0 0 5%; content: ""; background: var(--gold); }
 .report-photo-frame img { position: relative; z-index: 1; display: block; width: 100%; aspect-ratio: 1.47; object-fit: cover; box-shadow: 0 4px 8px #001e3b33; }
-.report-section::after { position: absolute; z-index: 2; right: 0; bottom: -1px; left: 0; height: clamp(55px, 7vw, 100px); content: ""; background: var(--deep-ocean); clip-path: polygon(0 62%, 10% 73%, 23% 60%, 38% 0, 50% 37%, 63% 68%, 76% 75%, 88% 55%, 100% 33%, 100% 100%, 0 100%); }
+.report-wave { position: absolute; z-index: 2; right: 0; bottom: -1px; left: 0; display: block; width: 100%; height: clamp(65px, 7vw, 100px); }
+.report-wave path { fill: var(--deep-ocean); }
 
 .feedback-section { min-height: clamp(750px, 62vw, 895px); padding: clamp(75px, 7.8vw, 112px) 7.1% 95px; background: var(--deep-ocean); color: #fff; scroll-margin-top: 75px; }
 .feedback-heading .section-eyebrow { margin-bottom: 12px; }
@@ -196,6 +214,11 @@
   .hero-description { max-width: 390px; font-size: 20px; }
   .hero-actions { gap: 12px; margin-top: 58px; }
   .hero-actions button { min-width: 145px; height: 48px; padding: 0 14px; font-size: 13px; }
+  .session-history-section { padding: 38px 6%; }
+  .session-history-card { gap: 12px; padding: 13px; }
+  .session-history-info strong { font-size: 14px; }
+  .session-history-info span, .session-history-info small { font-size: 11px; }
+  .session-history-duration strong { font-size: 14px; }
   .report-section { padding: 40px 6% 115px; }
   .section-eyebrow { margin-bottom: 10px; }
   .section-heading h2 { font-size: 27px; }

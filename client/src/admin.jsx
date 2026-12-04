@@ -537,7 +537,7 @@ function AdminSpots({ auth, search, selectedSpotId, onNavigate }) {
           </button>}
           {isDetail && currentSpot && <button className="spot-secondary-action" type="button" onClick={() => setModalSpot(currentSpot)}>Modify</button>}
           {isDetail && currentSpot && <button className="spot-secondary-action" type="button" onClick={() => archiveSpot(currentSpot)}>Delete a Spot</button>}
-          <button className="spot-primary-action" type="button" onClick={() => { setModalError(""); setModalSpot(null); }}>Add a Spot</button>
+          <button className="spot-primary-action" type="button" onClick={() => { setModalError(""); setModalSpot(null); }}><span aria-hidden="true">＋</span> Add a Spot</button>
           {isDetail && <button className="spot-back-action" type="button" onClick={() => onNavigate("admin/spots")}>Back to spots</button>}
         </div>
       </div>
@@ -565,7 +565,10 @@ function AdminSpots({ auth, search, selectedSpotId, onNavigate }) {
               />
             ))}
           </div>
-        ) : <div className="admin-empty-state">{search ? "No spots match your search." : "No surf spots yet. Add the first spot to get started."}</div>
+        ) : <div className="admin-empty-state">
+          <span>{search ? "No spots match your search." : "No surf spots yet. Add the first spot to get started."}</span>
+          {!search && <button className="spots-empty-add" type="button" onClick={() => { setModalError(""); setModalSpot(null); }}><span aria-hidden="true">＋</span> Add a Spot</button>}
+        </div>
       )}
       {modalSpot !== undefined && modalSpot !== false && (
         <SpotEditor key={modalSpot?.id || "new-spot"} spot={modalSpot || null} onClose={() => setModalSpot(undefined)} onSave={saveSpot} saving={saving} error={modalError} />
@@ -590,13 +593,12 @@ function SpotCard({ spot, selectionMode, selected, menuOpen, onSelect, onOpen, o
 }
 
 function SpotDetail({ spot }) {
-  const images = [spot.imageUrl || "/images/spot-card-ocean.png", "/images/spot-card-ocean.png"];
   return (
     <section className="spot-detail-view">
       <p className="spot-detail-copy">{spot.description || `${spot.name} is a surf location in ${spot.city}. Check current conditions before heading out.`}</p>
       <div className="spot-detail-meta"><span><Icon name="pin" size={18} />{spot.city}</span><span>{spot.category || "Surf spot"}</span><span>{spot.conditions?.safetyStatus || "Safety status unknown"}</span></div>
       <div className="spot-detail-grid">
-        {images.map((image, index) => <div key={`${image}-${index}`} className="spot-detail-image"><img src={image} alt={`${spot.name} view ${index + 1}`} /><span>{spot.name}</span></div>)}
+        <div className="spot-detail-image"><img src={spot.imageUrl || "/images/spot-card-ocean.png"} alt={`${spot.name}, ${spot.city}`} /><span>{spot.name}</span></div>
       </div>
       {spot.conditions?.source === "open-meteo" && <p className="spot-weather-note">Wave height: {spot.conditions.waveHeightMeters ?? "—"} m · Wind: {spot.conditions.windSpeedKmh ?? "—"} km/h</p>}
     </section>

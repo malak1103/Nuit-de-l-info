@@ -42,8 +42,16 @@ function formatElapsed(startedAt, now) {
   return `${hours}:${minutes}:${seconds}`;
 }
 
+function formatSessionDuration(durationSeconds) {
+  const totalMinutes = Math.max(0, Math.floor((durationSeconds || 0) / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours ? `${hours} h ${minutes} min` : `${totalMinutes} min`;
+}
+
 export default function UserHome({ auth, onNavigate }) {
   const [spots, setSpots] = useState([]);
+  const [sessions, setSessions] = useState([]);
   const [activeSession, setActiveSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -65,7 +73,7 @@ export default function UserHome({ auth, onNavigate }) {
     async function load() {
       setLoading(true);
       try {
-        const [spotPayload, sessionPayload, reportPayload] = await Promise.all([
+        const [spotResult, sessionResult, reportResult] = await Promise.allSettled([
           fetch(`${API_URL}/spots`).then(async (response) => {
             const payload = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(payload.message || "Chargement des spots impossible.");
@@ -75,9 +83,16 @@ export default function UserHome({ auth, onNavigate }) {
           userRequest("/reports", auth)
         ]);
         if (cancelled) return;
-        setSpots(spotPayload.spots || []);
-        setActiveSession((sessionPayload.sessions || []).find((session) => !session.endedAt) || null);
-        setReports(reportPayload.reports || []);
+        if (spotResult.status === "fulfilled") setSpots(spotResult.value.spots || []);
+        if (sessionResult.status === "fulfilled") {
+          const loadedSessions = sessionResult.value.sessions || [];
+          setSessions(loadedSessions);
+          setActiveSession(loadedSessions.find((session) => !session.endedAt) || null);
+        }
+        if (reportResult.status === "fulfilled") setReports(reportResult.value.reports || []);
+        const requiredError = [spotResult, sessionResult].find((result) => result.status === "rejected");
+        if (requiredError) setLoadError(requiredError.reason.message);
+        if (reportResult.status === "rejected") setReportError(reportResult.reason.message);
       } catch (error) {
         if (!cancelled) setLoadError(error.message);
       } finally {
@@ -108,6 +123,7 @@ export default function UserHome({ auth, onNavigate }) {
     try {
       const payload = await userRequest("/sessions", auth, { method: "POST", body: { spotId: selectedSpot } });
       setActiveSession(payload.session);
+      setSessions((current) => [payload.session, ...current.filter((session) => session.id !== payload.session.id)]);
       setShowSessionStart(false);
       setSessionMessage("Session démarrée. Bonne session !");
       setNow(Date.now());
@@ -125,8 +141,10 @@ export default function UserHome({ auth, onNavigate }) {
     try {
       const payload = await userRequest(`/sessions/${activeSession.id}/finish`, auth, { method: "POST", body: {} });
       const minutes = payload.session?.durationMinutes ?? 0;
+      setSessions((current) => current.map((session) => session.id === payload.session.id ? payload.session : session));
       setActiveSession(null);
       setSessionMessage(`Session terminée — ${minutes} min enregistrées.`);
+      window.setTimeout(() => scrollToSection("sessions"), 80);
     } catch (error) {
       setSessionMessage(error.message);
     } finally {
@@ -197,6 +215,27 @@ export default function UserHome({ auth, onNavigate }) {
         </svg>
       </section>
 
+      <section className="session-history-section" id="sessions" aria-labelledby="sessions-title">
+        <div className="session-history-heading">
+          <div><p className="section-eyebrow">Your activity</p><h2 id="sessions-title">Surf session history</h2></div>
+          <span>{sessions.length} {sessions.length === 1 ? "session" : "sessions"}</span>
+        </div>
+        {loading ? <p className="session-history-empty">Loading your sessions…</p> : sessions.length === 0 ? (
+          <p className="session-history-empty">Your completed sessions will appear here after you stop your first session.</p>
+        ) : (
+          <div className="session-history-list">
+            {sessions.map((session) => {
+              const isActive = !session.endedAt;
+              return <article className={`session-history-card ${isActive ? "session-history-active" : ""}`} key={session.id}>
+                <span className="session-history-icon" aria-hidden="true">〰</span>
+                <div className="session-history-info"><strong>{session.spot}</strong><span>{session.city}</span><small>{new Date(session.startedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</small></div>
+                <div className="session-history-duration"><strong>{isActive ? formatElapsed(session.startedAt, now) : formatSessionDuration(session.durationSeconds)}</strong><span>{isActive ? "In progress" : "Duration"}</span></div>
+              </article>;
+            })}
+          </div>
+        )}
+      </section>
+
       <section className="report-section" id="reports" aria-labelledby="reports-title">
         <div className="section-heading">
           <p className="section-eyebrow">Reports</p>
@@ -231,6 +270,9 @@ export default function UserHome({ auth, onNavigate }) {
             </li>)}
           </ul>}
         </div>
+        <svg className="report-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 74 C110 86 165 83 255 68 C360 50 411 8 520 8 C634 7 692 45 786 69 C884 93 975 102 1068 85 C1172 65 1240 40 1310 38 C1368 36 1407 48 1440 58 L1440 120 L0 120 Z" />
+        </svg>
       </section>
 
       <section className="feedback-section" id="feedback" aria-labelledby="feedback-title">
