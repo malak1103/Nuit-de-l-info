@@ -92,6 +92,10 @@ router.delete("/users/:userId", (req, res) => {
   store.authSessions = store.authSessions.filter((session) => session.userId !== user.id);
   store.surfSessions = store.surfSessions.filter((session) => session.userId !== user.id);
   store.weatherAlerts = store.weatherAlerts.filter((alert) => alert.userId !== user.id);
+  store.reports = store.reports.filter((report) => report.userId !== user.id);
+  store.oauthAccounts = store.oauthAccounts.filter((account) => account.userId !== user.id);
+  store.oauthExchangeCodes = store.oauthExchangeCodes.filter((code) => code.userId !== user.id);
+  store.passwordResetTokens = store.passwordResetTokens.filter((token) => token.userId !== user.id);
   store.users = store.users.filter((entry) => entry.id !== user.id);
   saveStore();
   res.status(200).json({ success: true, message: "Utilisateur et ses sessions de surf supprimes." });
@@ -168,8 +172,11 @@ router.get("/dashboard", (req, res) => {
       surfSessionsBySpot
     },
     pollutionReports: {
-      integrated: false,
-      message: "Le tableau des signalements sera ajoute quand le module pollution et son modele de donnees seront integres."
+      integrated: true,
+      total: store.reports.length,
+      new: store.reports.filter((report) => report.status === "new").length,
+      reviewing: store.reports.filter((report) => report.status === "reviewing").length,
+      resolved: store.reports.filter((report) => report.status === "resolved").length
     }
   });
 });

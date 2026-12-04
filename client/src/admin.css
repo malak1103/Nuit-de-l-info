@@ -404,6 +404,20 @@
 
 .admin-empty-state, .admin-unavailable { margin-top: 2cqi; padding: 2cqi; border: 1px dashed #9bc4d1; border-radius: 0.7cqi; background: rgb(255 255 255 / 68%); color: #58839a; font-size: 1cqi; text-align: center; }
 
+.admin-reports-page { margin-top: 3.7cqi; }
+.reports-page-heading { display: flex; align-items: end; justify-content: space-between; gap: 2cqi; margin-bottom: 1.8cqi; }
+.reports-page-heading h1 { margin: 0; color: #176084; font-size: 1.55cqi; }
+.reports-page-heading p { margin: 0.7cqi 0 0; color: #5993b3; font-size: 0.95cqi; }
+.reports-page-heading label, .admin-report-heading label { display: grid; gap: 0.45cqi; color: #397998; font-size: 0.75cqi; font-weight: 700; }
+.reports-page-heading select, .admin-report-heading select { min-width: 10cqi; min-height: 2.8cqi; padding: 0.4cqi 0.7cqi; border: 1px solid #91b9ca; border-radius: 0.35cqi; background: #fff; color: #174c73; font-size: 0.8cqi; }
+.admin-report-list { display: grid; gap: 1.1cqi; padding-bottom: 2cqi; }
+.admin-report-card { padding: 1.35cqi 1.55cqi; border: 1px solid #c8dce9; border-radius: 0.65cqi; background: rgb(255 255 255 / 88%); box-shadow: 0 0.15cqi 0.4cqi rgb(31 56 60 / 8%); }
+.admin-report-heading { display: flex; align-items: start; justify-content: space-between; gap: 1.5cqi; }
+.report-category { color: #399ba3; font-size: 0.75cqi; font-weight: 700; }
+.admin-report-heading h2 { margin: 0.35cqi 0; color: #174c73; font-size: 1.05cqi; }
+.admin-report-heading p { margin: 0; color: #66849c; font-size: 0.7cqi; }
+.admin-report-description { margin: 1cqi 0 0; color: #315a82; font-size: 0.88cqi; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .spot-modal-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 4vh 4vw; background: rgb(16 38 55 / 32%); backdrop-filter: blur(0.35cqi); }
 .spot-modal { position: relative; width: 82cqi; max-width: 95vw; height: 47cqi; max-height: 90vh; overflow-y: auto; padding: 3.8cqi 4.5cqi; border-radius: 0.5cqi; background: #fff; box-shadow: 0 0.5cqi 1.5cqi rgb(0 0 0 / 25%); color: #164b72; }
 .spot-modal h2 { margin: 0 0 2.6cqi; font-size: 1.45cqi; font-weight: 700; }
@@ -451,6 +465,19 @@
   .admin-top-icon { width: 10vw; height: 10vw; }
   .admin-top-icon svg { width: 5vw; height: 5vw; }
   .admin-content { position: relative; inset: auto; width: 100%; max-height: none; overflow: visible; }
+  .admin-reports-page { margin-top: 5vw; }
+  .reports-page-heading { align-items: flex-start; flex-direction: column; gap: 3vw; margin-bottom: 3vw; }
+  .reports-page-heading h1 { font-size: 5vw; }
+  .reports-page-heading p { margin-top: 1.5vw; font-size: 3vw; }
+  .reports-page-heading label, .admin-report-heading label { gap: 1vw; font-size: 2.8vw; }
+  .reports-page-heading select, .admin-report-heading select { min-width: 36vw; min-height: 9vw; padding: 1vw 2vw; border-radius: 1vw; font-size: 3vw; }
+  .admin-report-list { gap: 2.5vw; }
+  .admin-report-card { padding: 3vw; border-radius: 2vw; }
+  .admin-report-heading { gap: 2vw; }
+  .report-category { font-size: 2.7vw; }
+  .admin-report-heading h2 { margin: 1vw 0; font-size: 3.7vw; }
+  .admin-report-heading p { font-size: 2.5vw; }
+  .admin-report-description { margin-top: 2.5vw; font-size: 3vw; }
   .admin-banner { height: 27vw; border-radius: 2vw; }
   .admin-banner-copy { width: 65%; padding: 0 2vw; }
   .admin-banner-copy h1 { margin-bottom: 1.4vw; font-size: 3vw; }

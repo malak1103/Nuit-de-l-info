@@ -106,6 +106,18 @@
 .report-form input::placeholder, .report-form textarea::placeholder { color: #6484a3; }
 .report-form > button { height: 59px; margin-top: 1px; border: 0; border-radius: 9px; background: var(--ocean); box-shadow: 0 4px 5px #001e3b55; color: #fff; font-size: 19px; font-weight: 700; }
 .report-note { margin: 0; padding: 10px 12px; border-radius: 8px; background: #ffffffb8; font-size: 14px; }
+.report-form > button:disabled { opacity: .65; cursor: wait; }
+.report-history { max-width: 1200px; margin: 42px auto 0; color: var(--ocean); }
+.report-history h3 { margin: 0 0 14px; font-size: clamp(20px, 1.65vw, 26px); }
+.report-history > p { color: #52789a; }
+.report-history ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.report-history li { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 16px 18px; border: 1px solid #c8dce9; border-radius: 12px; background: #ffffffb8; }
+.report-history li div { display: grid; gap: 5px; }
+.report-history li strong { font-size: 16px; }
+.report-history li div > span, .report-history li p { margin: 0; color: #52789a; font-size: 14px; }
+.report-status { flex: 0 0 auto; padding: 5px 10px; border-radius: 99px; background: #fff1cd; color: #805c0a; font-size: 12px; font-weight: 700; text-transform: capitalize; }
+.report-status-resolved { background: #d7f4e3; color: #17653a; }
+.report-status-dismissed { background: #f0e5e5; color: #784343; }
 .report-photo-frame { position: relative; padding: 18px; }
 .report-photo-frame::before { position: absolute; inset: 0 0 0 5%; content: ""; background: var(--gold); }
 .report-photo-frame img { position: relative; z-index: 1; display: block; width: 100%; aspect-ratio: 1.47; object-fit: cover; box-shadow: 0 4px 8px #001e3b33; }
@@ -190,6 +202,9 @@
   .heading-underline { width: 70%; margin-bottom: 24px; }
   .section-description { font-size: 16px; }
   .report-content { grid-template-columns: 1fr; gap: 30px; margin-top: 34px; }
+  .report-history { margin-top: 28px; }
+  .report-history li { gap: 10px; padding: 13px; }
+  .report-status { font-size: 10px; }
   .report-form { gap: 12px; }
   .report-form input, .report-form select { min-height: 54px; }
   .report-photo-frame { width: 88%; justify-self: center; }

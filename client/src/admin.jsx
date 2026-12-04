@@ -45,7 +45,7 @@ function Icon({ name, size = 24 }) {
 const navigationItems = [
   { id: "dashboard", label: "Dashboard", icon: "dashboard" },
   { id: "spots", label: "Spots", icon: "spots" },
-  { id: "reports", label: "Reports", icon: "reports", disabled: true },
+  { id: "reports", label: "Reports", icon: "reports" },
   { id: "users", label: "Users", icon: "users" },
   { id: "settings", label: "Settings", icon: "settings", disabled: true }
 ];
@@ -79,7 +79,8 @@ export default function AdminConsole({ route, auth, onNavigate }) {
           {activePage === "dashboard" && <AdminDashboard auth={auth} search={search} />}
           {activePage === "users" && <AdminUsers auth={auth} search={search} />}
           {activePage === "spots" && <AdminSpots auth={auth} search={search} selectedSpotId={selectedSpotId} onNavigate={onNavigate} />}
-          {!new Set(["dashboard", "users", "spots"]).has(activePage) && <div className="admin-unavailable">This section will be available when its module is connected.</div>}
+          {activePage === "reports" && <AdminReportsPage auth={auth} search={search} />}
+          {!new Set(["dashboard", "users", "spots", "reports"]).has(activePage) && <div className="admin-unavailable">This section will be available when its module is connected.</div>}
         </div>
       </section>
     </main>
@@ -103,7 +104,7 @@ function AdminSidebar({ activePage, user, onNavigate, onLogout }) {
             className={`admin-nav-item ${activePage === item.id ? "active" : ""}`}
             onClick={() => !item.disabled && onNavigate(`admin/${item.id}`)}
             disabled={item.disabled}
-            title={item.id === "reports" ? "Reports are managed by the pollution module." : item.disabled ? "Not available yet" : undefined}
+            title={item.disabled ? "Not available yet" : undefined}
             aria-current={activePage === item.id ? "page" : undefined}
           >
             <Icon name={item.icon} size={23} /><span>{item.label}</span>
@@ -186,7 +187,7 @@ function AdminDashboard({ auth, search }) {
       <section className="dashboard-metrics" aria-label="Overview">
         <MetricCard label="Sessions number" value={loading ? "…" : dashboard?.sessions?.total ?? 0} tone="teal" />
         <MetricCard label="Surfers Number" value={loading ? "…" : dashboard?.users?.totalSurfers ?? 0} tone="blue" />
-        <MetricCard label="Signals" value={dashboard?.pollutionReports?.integrated ? dashboard.pollutionReports.total : "—"} tone="teal" note="Reports module pending" />
+        <MetricCard label="Signals" value={loading ? "…" : dashboard?.pollutionReports?.total ?? 0} tone="teal" note={`${dashboard?.pollutionReports?.new ?? 0} new`} />
       </section>
       <section className="dashboard-charts">
         <article className="dashboard-chart traffic-chart">
@@ -213,6 +214,70 @@ function AdminDashboard({ auth, search }) {
       </section>
     </>
   );
+}
+
+const reportStatuses = [
+  { value: "new", label: "New" },
+  { value: "reviewing", label: "Reviewing" },
+  { value: "resolved", label: "Resolved" },
+  { value: "dismissed", label: "Dismissed" }
+];
+
+function AdminReportsPage({ auth, search }) {
+  const [reports, setReports] = useState([]);
+  const [filter, setFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadReports() {
+    setLoading(true);
+    setError("");
+    const params = new URLSearchParams({ status: filter });
+    if (search.trim()) params.set("q", search.trim());
+    try {
+      const payload = await adminRequest(auth, `/reports/admin?${params}`);
+      setReports(payload.reports || []);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { loadReports(); }, [filter, search, auth.accessToken]);
+
+  async function updateStatus(report, status) {
+    setError("");
+    try {
+      const payload = await adminRequest(auth, `/reports/admin/${encodeURIComponent(report.id)}`, {
+        method: "PATCH", body: { status }
+      });
+      setReports((current) => current.map((item) => item.id === report.id ? { ...item, ...payload.report } : item));
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  return <section className="admin-reports-page">
+    <header className="reports-page-heading">
+      <div><h1>Coastal Reports</h1><p>Review reports submitted by the WaveGuard community.</p></div>
+      <label>Status <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+        <option value="all">All reports</option>
+        {reportStatuses.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+      </select></label>
+    </header>
+    <ErrorNotice message={error} onRetry={loadReports} />
+    {loading ? <div className="admin-empty-state">Loading reports…</div> : reports.length === 0 ? (
+      <div className="admin-empty-state">No reports match this filter.</div>
+    ) : <div className="admin-report-list">{reports.map((report) => <article className="admin-report-card" key={report.id}>
+      <div className="admin-report-heading"><div><span className="report-category">{report.category}</span><h2>{report.spot}</h2><p>Submitted by {report.reporter} · {new Date(report.createdAt).toLocaleString()}</p></div>
+        <label>Status <select value={report.status} onChange={(event) => updateStatus(report, event.target.value)} aria-label={`Status for report at ${report.spot}`}>
+          {reportStatuses.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+        </select></label>
+      </div>
+      <p className="admin-report-description">{report.description}</p>
+    </article>)}</div>}
+  </section>;
 }
 
 function MetricCard({ label, value, tone, note }) {

@@ -49,14 +49,26 @@ function readLogin() {
 }
 
 function readPage() {
-  const page = window.location.hash.replace("#", "");
+  const page = window.location.hash.replace(/^#/, "").split("?", 1)[0];
   if (page.startsWith("admin/")) return page;
   if (page.startsWith("user/")) return page;
-  return ["signup", "forgot"].includes(page) ? page : "signin";
+  return ["signup", "forgot", "reset-password", "oauth"].includes(page) ? page : "signin";
+}
+
+function oauthErrorMessage() {
+  const params = new URLSearchParams(window.location.hash.split("?")[1] || "");
+  const messages = {
+    oauth_unavailable: "This sign-in provider is not configured yet.",
+    oauth_cancelled: "Sign-in was cancelled. You can try again.",
+    account_exists: "An account already uses this email. Sign in with email and password.",
+    oauth_failed: "Sign-in could not be completed. Please try again."
+  };
+  return messages[params.get("error")] || "";
 }
 
 function App() {
   const [page, setPage] = useState(readPage);
+  const [oauthError, setOauthError] = useState("");
   const savedLogin = readLogin();
 
   useEffect(() => {
@@ -64,6 +76,27 @@ function App() {
     window.addEventListener("hashchange", updatePage);
     return () => window.removeEventListener("hashchange", updatePage);
   }, []);
+
+  useEffect(() => {
+    if (page !== "oauth") return;
+    const params = new URLSearchParams(window.location.hash.split("?")[1] || "");
+    const code = params.get("code");
+    if (!code) {
+      setOauthError("The sign-in link has expired. Please try again.");
+      window.location.hash = "signin";
+      setPage("signin");
+      return;
+    }
+    request("/auth/oauth/exchange", { code }).then((payload) => {
+      saveLogin(payload);
+      setOauthError("");
+      navigate(payload.user?.role === "admin" ? "admin/dashboard" : "user/home");
+    }).catch((error) => {
+      setOauthError(error.message);
+      window.location.hash = "signin";
+      setPage("signin");
+    });
+  }, [page]);
 
   const navigate = (nextPage) => {
     window.location.hash = nextPage === "signin" ? "signin" : nextPage;
@@ -100,13 +133,21 @@ function App() {
     return <UserHome auth={savedLogin} onNavigate={navigate} />;
   }
 
+  if (page === "oauth") {
+    return <main className="stage"><section className="auth-board access-denied-board"><h1>Signing you in…</h1><p>Please wait while WaveGuard finishes your secure sign-in.</p></section></main>;
+  }
+
+  const resetToken = new URLSearchParams(window.location.hash.split("?")[1] || "").get("token") || "";
+  const signInNotice = oauthError || oauthErrorMessage();
+
   return (
     <main className="stage">
       <section className={`auth-board ${page}-board`} aria-label="WaveGuard account access">
         <img className="wave-panel" src="/images/surf-wave-panel.png" alt="Surfers riding a turquoise wave" />
         {page === "signup" && <SignUpPage onNavigate={navigate} />}
         {page === "forgot" && <ForgotPasswordPage onNavigate={navigate} />}
-        {page === "signin" && <SignInPage onNavigate={navigate} />}
+        {page === "reset-password" && <ResetPasswordPage token={resetToken} onNavigate={navigate} />}
+        {page === "signin" && <SignInPage onNavigate={navigate} initialNotice={signInNotice} />}
       </section>
     </main>
   );
@@ -194,9 +235,9 @@ function FacebookMark() {
   return <span className="facebook-mark" aria-hidden="true">f</span>;
 }
 
-function SocialAuthButton({ provider, onClick }) {
+function SocialAuthButton({ provider, enabled, onClick }) {
   return (
-    <button className="social-button" type="button" onClick={onClick}>
+    <button className="social-button" type="button" onClick={onClick} disabled={!enabled}>
       {provider === "Google" ? <GoogleMark /> : <FacebookMark />}
       <span>Continue with {provider}</span>
     </button>
@@ -210,11 +251,19 @@ function useFormStatus() {
   return { error, setError, notice, setNotice, busy, setBusy };
 }
 
-function SignInPage({ onNavigate }) {
+function SignInPage({ onNavigate, initialNotice = "" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const status = useFormStatus();
+  const [providers, setProviders] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API_URL}/auth/providers`)
+      .then((response) => response.json())
+      .then((payload) => setProviders(payload.providers || {}))
+      .catch(() => setProviders({}));
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -233,7 +282,9 @@ function SignInPage({ onNavigate }) {
     }
   }
 
-  const socialMessage = (provider) => status.setNotice(`${provider} sign in is not configured yet.`);
+  function startSocialSignIn(provider) {
+    window.location.assign(`${API_URL}/auth/${provider}`);
+  }
 
   return (
     <>
@@ -257,10 +308,10 @@ function SignInPage({ onNavigate }) {
         </button>
         <div className="or-divider"><span>OR</span></div>
         <div className="social-buttons">
-          <SocialAuthButton provider="Google" onClick={() => socialMessage("Google")} />
-          <SocialAuthButton provider="Facebook" onClick={() => socialMessage("Facebook")} />
+          <SocialAuthButton provider="Google" enabled={providers === null || Boolean(providers.google)} onClick={() => startSocialSignIn("google")} />
+          <SocialAuthButton provider="Facebook" enabled={providers === null || Boolean(providers.facebook)} onClick={() => startSocialSignIn("facebook")} />
         </div>
-        {status.notice && <p className="form-notice" role="status">{status.notice}</p>}
+        {(status.notice || initialNotice || (providers && !providers.google && !providers.facebook && "Social sign-in is unavailable until provider credentials are configured.")) && <p className="form-notice" role="status">{status.notice || initialNotice || "Social sign-in is unavailable until provider credentials are configured."}</p>}
       </form>
     </>
   );
@@ -364,9 +415,19 @@ function ForgotPasswordPage({ onNavigate }) {
   const [email, setEmail] = useState("");
   const status = useFormStatus();
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    status.setNotice("Password reset by email is not configured yet.");
+    status.setError("");
+    status.setNotice("");
+    status.setBusy(true);
+    try {
+      const payload = await request("/auth/forgot-password", { email });
+      status.setNotice(payload.message || "If an account matches that email, a reset link will be sent.");
+    } catch (error) {
+      status.setError(error.message);
+    } finally {
+      status.setBusy(false);
+    }
   }
 
   return (
@@ -376,13 +437,51 @@ function ForgotPasswordPage({ onNavigate }) {
       </AuthHeading>
       <form className="forgot-form" onSubmit={submit}>
         <TextField label="E-mail" type="email" placeholder="example@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-        <button className="primary-button forgot-submit" type="submit">Send Link</button>
+        <button className="primary-button forgot-submit" type="submit" disabled={status.busy}>{status.busy ? "Sending…" : "Send Link"}</button>
         <div className="or-divider"><span>OR</span></div>
         <p className="forgot-footer">Don’t have an account? <a href="#signup" onClick={() => onNavigate("signup")}>Create now</a></p>
-        {status.notice && <p className="form-notice" role="status">{status.notice}</p>}
+        {(status.error || status.notice) && <p className="form-notice" role={status.error ? "alert" : "status"}>{status.error || status.notice}</p>}
       </form>
     </>
   );
+}
+
+function ResetPasswordPage({ token, onNavigate }) {
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const status = useFormStatus();
+
+  async function submit(event) {
+    event.preventDefault();
+    status.setError("");
+    status.setNotice("");
+    if (password !== confirmation) {
+      status.setError("The passwords do not match.");
+      return;
+    }
+    status.setBusy(true);
+    try {
+      const payload = await request("/auth/reset-password", { token, newPassword: password });
+      status.setNotice(payload.message || "Password updated.");
+    } catch (error) {
+      status.setError(error.message);
+    } finally {
+      status.setBusy(false);
+    }
+  }
+
+  return <>
+    <AuthHeading title="Choose a new password">Use at least 8 characters for your new password.</AuthHeading>
+    {!token ? <p className="form-notice" role="alert">This reset link is invalid. Request a new one.</p> : (
+      <form className="reset-password-form" onSubmit={submit}>
+        <PasswordField label="New password" value={password} onChange={(event) => setPassword(event.target.value)} />
+        <PasswordField label="Confirm new password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
+        <button className="primary-button forgot-submit" type="submit" disabled={status.busy || Boolean(status.notice)}>{status.busy ? "Updating…" : "Update Password"}</button>
+        {(status.error || status.notice) && <p className="form-notice" role={status.error ? "alert" : "status"}>{status.error || status.notice}</p>}
+      </form>
+    )}
+    <p className="forgot-footer reset-password-footer"><a href="#signin" onClick={() => onNavigate("signin")}>Return to Sign In</a></p>
+  </>;
 }
 
 createRoot(document.getElementById("root")).render(<App />);

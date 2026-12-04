@@ -42,6 +42,29 @@ database.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_id ON auth_sessions(user_id);
 
+  CREATE TABLE IF NOT EXISTS oauth_accounts (
+    id TEXT PRIMARY KEY,
+    provider TEXT NOT NULL CHECK (provider IN ('google', 'facebook')),
+    subject TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    UNIQUE (provider, subject)
+  );
+
+  CREATE TABLE IF NOT EXISTS oauth_exchange_codes (
+    code_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS spots (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -89,6 +112,19 @@ database.exec(`
     UNIQUE (surf_session_id, alert_type)
   );
   CREATE INDEX IF NOT EXISTS idx_weather_alerts_user_created ON weather_alerts(user_id, created_at);
+
+  CREATE TABLE IF NOT EXISTS reports (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    spot_name TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN ('Clean Spot', 'Pollution', 'Water quality', 'Other')),
+    description TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'reviewing', 'resolved', 'dismissed')),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_reports_created ON reports(created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_reports_user_created ON reports(user_id, created_at DESC);
 `);
 
 const userColumns = new Set(database.prepare("PRAGMA table_info(users)").all().map((column) => column.name));
@@ -112,10 +148,6 @@ if (!spotColumns.has("image_url")) {
   database.exec("ALTER TABLE spots ADD COLUMN image_url TEXT NOT NULL DEFAULT '';");
 }
 
-function emptyStore() {
-  return { users: [], authSessions: [], surfSessions: [], spots: [], weatherAlerts: [] };
-}
-
 function storeFromLegacyFile() {
   const parsed = JSON.parse(readFileSync(legacyJsonPath, "utf8"));
   return {
@@ -133,7 +165,11 @@ function storeFromLegacyFile() {
       category: spot.category || "",
       imageUrl: spot.imageUrl || ""
     })) : [],
-    weatherAlerts: Array.isArray(parsed.weatherAlerts) ? parsed.weatherAlerts : []
+    weatherAlerts: Array.isArray(parsed.weatherAlerts) ? parsed.weatherAlerts : [],
+    oauthAccounts: Array.isArray(parsed.oauthAccounts) ? parsed.oauthAccounts : [],
+    oauthExchangeCodes: Array.isArray(parsed.oauthExchangeCodes) ? parsed.oauthExchangeCodes : [],
+    passwordResetTokens: Array.isArray(parsed.passwordResetTokens) ? parsed.passwordResetTokens : [],
+    reports: Array.isArray(parsed.reports) ? parsed.reports : []
   };
 }
 
@@ -150,6 +186,20 @@ function storeFromDatabase() {
       SELECT id, user_id AS userId, token_hash AS tokenHash,
              created_at AS createdAt, expires_at AS expiresAt
       FROM auth_sessions
+    `).all(),
+    oauthAccounts: database.prepare(`
+      SELECT id, provider, subject, user_id AS userId, created_at AS createdAt
+      FROM oauth_accounts
+    `).all(),
+    oauthExchangeCodes: database.prepare(`
+      SELECT code_hash AS codeHash, user_id AS userId,
+             expires_at AS expiresAt, created_at AS createdAt
+      FROM oauth_exchange_codes
+    `).all(),
+    passwordResetTokens: database.prepare(`
+      SELECT token_hash AS tokenHash, user_id AS userId,
+             expires_at AS expiresAt, created_at AS createdAt
+      FROM password_reset_tokens
     `).all(),
     surfSessions: database.prepare(`
       SELECT id, user_id AS userId, spot_id AS spotId, spot, city,
@@ -176,7 +226,13 @@ function storeFromDatabase() {
     `).all().map((alert) => ({
       ...alert,
       conditions: JSON.parse(alert.conditionsJson)
-    }))
+    })),
+    reports: database.prepare(`
+      SELECT id, user_id AS userId, spot_name AS spot, category, description, status,
+             created_at AS createdAt, updated_at AS updatedAt
+      FROM reports
+      ORDER BY created_at DESC
+    `).all()
   };
 }
 
@@ -198,6 +254,25 @@ const upsertAuthSession = database.prepare(`
     ON CONFLICT(id) DO UPDATE SET
       user_id = excluded.user_id, token_hash = excluded.token_hash,
       created_at = excluded.created_at, expires_at = excluded.expires_at
+  `);
+const upsertOAuthAccount = database.prepare(`
+    INSERT INTO oauth_accounts (id, provider, subject, user_id, created_at)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      provider = excluded.provider, subject = excluded.subject,
+      user_id = excluded.user_id, created_at = excluded.created_at
+  `);
+const upsertOAuthExchangeCode = database.prepare(`
+    INSERT INTO oauth_exchange_codes (code_hash, user_id, expires_at, created_at)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(code_hash) DO UPDATE SET
+      user_id = excluded.user_id, expires_at = excluded.expires_at, created_at = excluded.created_at
+  `);
+const upsertPasswordResetToken = database.prepare(`
+    INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, created_at)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(token_hash) DO UPDATE SET
+      user_id = excluded.user_id, expires_at = excluded.expires_at, created_at = excluded.created_at
   `);
 const upsertSpot = database.prepare(`
     INSERT INTO spots (id, name, city, description, latitude, longitude, category, image_url, conditions_json, is_active, created_at, updated_at)
@@ -224,14 +299,25 @@ const upsertWeatherAlert = database.prepare(`
       alert_type = excluded.alert_type, title = excluded.title, message = excluded.message,
       conditions_json = excluded.conditions_json, created_at = excluded.created_at, read_at = excluded.read_at
   `);
+const upsertReport = database.prepare(`
+    INSERT INTO reports (id, user_id, spot_name, category, description, status, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      user_id = excluded.user_id, spot_name = excluded.spot_name, category = excluded.category,
+      description = excluded.description, status = excluded.status, updated_at = excluded.updated_at
+  `);
 const deleteAuthSession = database.prepare("DELETE FROM auth_sessions WHERE id = ?");
+const deleteOAuthAccount = database.prepare("DELETE FROM oauth_accounts WHERE id = ?");
+const deleteOAuthExchangeCode = database.prepare("DELETE FROM oauth_exchange_codes WHERE code_hash = ?");
+const deletePasswordResetToken = database.prepare("DELETE FROM password_reset_tokens WHERE token_hash = ?");
 const deleteSurfSession = database.prepare("DELETE FROM surf_sessions WHERE id = ?");
 const deleteWeatherAlert = database.prepare("DELETE FROM weather_alerts WHERE id = ?");
+const deleteReport = database.prepare("DELETE FROM reports WHERE id = ?");
 const deleteUser = database.prepare("DELETE FROM users WHERE id = ?");
 
-function deleteRowsMissingFromStore(tableName, storedRows, deleteStatement) {
-  const storedIds = new Set(storedRows.map((row) => row.id));
-  for (const { id } of database.prepare(`SELECT id FROM ${tableName}`).all()) {
+function deleteRowsMissingFromStore(tableName, storedRows, deleteStatement, keyColumn = "id", getKey = (row) => row.id) {
+  const storedIds = new Set(storedRows.map(getKey));
+  for (const { id } of database.prepare(`SELECT ${keyColumn} AS id FROM ${tableName}`).all()) {
     if (!storedIds.has(id)) {
       deleteStatement.run(id);
     }
@@ -260,6 +346,15 @@ export function saveStore() {
     for (const session of store.authSessions) {
       upsertAuthSession.run(session.id, session.userId, session.tokenHash, session.createdAt, session.expiresAt);
     }
+    for (const account of store.oauthAccounts) {
+      upsertOAuthAccount.run(account.id, account.provider, account.subject, account.userId, account.createdAt);
+    }
+    for (const code of store.oauthExchangeCodes) {
+      upsertOAuthExchangeCode.run(code.codeHash, code.userId, code.expiresAt, code.createdAt);
+    }
+    for (const token of store.passwordResetTokens) {
+      upsertPasswordResetToken.run(token.tokenHash, token.userId, token.expiresAt, token.createdAt);
+    }
     for (const session of store.surfSessions) {
       upsertSurfSession.run(
         session.id, session.userId, session.spotId ?? null, session.spot, session.city || "",
@@ -274,9 +369,17 @@ export function saveStore() {
         alert.createdAt, alert.readAt ?? null
       );
     }
+    for (const report of store.reports) {
+      upsertReport.run(report.id, report.userId, report.spot, report.category, report.description,
+        report.status, report.createdAt, report.updatedAt);
+    }
     deleteRowsMissingFromStore("auth_sessions", store.authSessions, deleteAuthSession);
+    deleteRowsMissingFromStore("oauth_accounts", store.oauthAccounts, deleteOAuthAccount);
+    deleteRowsMissingFromStore("oauth_exchange_codes", store.oauthExchangeCodes, deleteOAuthExchangeCode, "code_hash", (row) => row.codeHash);
+    deleteRowsMissingFromStore("password_reset_tokens", store.passwordResetTokens, deletePasswordResetToken, "token_hash", (row) => row.tokenHash);
     deleteRowsMissingFromStore("weather_alerts", store.weatherAlerts, deleteWeatherAlert);
     deleteRowsMissingFromStore("surf_sessions", store.surfSessions, deleteSurfSession);
+    deleteRowsMissingFromStore("reports", store.reports, deleteReport);
     deleteRowsMissingFromStore("users", store.users, deleteUser);
     database.exec("COMMIT");
   } catch (error) {

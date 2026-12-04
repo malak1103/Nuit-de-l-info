@@ -6,6 +6,7 @@ import surfSessionRoutes from "./routes/surfSessionRoutes.js";
 import spotRoutes from "./routes/spotRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import reportRoutes from "./routes/reportRoutes.js";
 
 const app = express();
 
@@ -29,6 +30,7 @@ app.use("/api/sessions", surfSessionRoutes);
 app.use("/api/spots", spotRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/reports", reportRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

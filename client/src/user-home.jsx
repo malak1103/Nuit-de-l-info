@@ -56,23 +56,28 @@ export default function UserHome({ auth, onNavigate }) {
   const [now, setNow] = useState(Date.now());
   const [report, setReport] = useState({ spot: "", category: "Clean Spot", description: "" });
   const [reportMessage, setReportMessage] = useState("");
+  const [reportError, setReportError] = useState("");
+  const [reports, setReports] = useState([]);
+  const [reportBusy, setReportBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       setLoading(true);
       try {
-        const [spotPayload, sessionPayload] = await Promise.all([
+        const [spotPayload, sessionPayload, reportPayload] = await Promise.all([
           fetch(`${API_URL}/spots`).then(async (response) => {
             const payload = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(payload.message || "Chargement des spots impossible.");
             return payload;
           }),
-          userRequest("/sessions", auth)
+          userRequest("/sessions", auth),
+          userRequest("/reports", auth)
         ]);
         if (cancelled) return;
         setSpots(spotPayload.spots || []);
         setActiveSession((sessionPayload.sessions || []).find((session) => !session.endedAt) || null);
+        setReports(reportPayload.reports || []);
       } catch (error) {
         if (!cancelled) setLoadError(error.message);
       } finally {
@@ -136,9 +141,21 @@ export default function UserHome({ auth, onNavigate }) {
     onNavigate("signin");
   }
 
-  function submitReport(event) {
+  async function submitReport(event) {
     event.preventDefault();
-    setReportMessage("La création de signalements sera activée dès que le module Reports sera intégré.");
+    setReportBusy(true);
+    setReportError("");
+    setReportMessage("");
+    try {
+      const payload = await userRequest("/reports", auth, { method: "POST", body: report });
+      setReports((current) => [payload.report, ...current]);
+      setReport({ spot: "", category: "Clean Spot", description: "" });
+      setReportMessage("Report saved. The coastal team can now review it.");
+    } catch (error) {
+      setReportError(error.message);
+    } finally {
+      setReportBusy(false);
+    }
   }
 
   return (
@@ -185,7 +202,7 @@ export default function UserHome({ auth, onNavigate }) {
           <p className="section-eyebrow">Reports</p>
           <h2 id="reports-title">See it. Report it. Protect it!</h2>
           <span className="heading-underline" />
-          <p className="section-description">Noticed floating waste, murky water, or a chemical smell on the beach? Submit a quick alert to warn fellow surfers in real time and help Surfrider track coastal pollution year-round.</p>
+          <p className="section-description">Noticed floating waste, murky water, or a chemical smell on the beach? Submit a report for the coastal team to review and help track water quality year-round.</p>
         </div>
         <div className="report-content">
           <form className="report-form" onSubmit={submitReport}>
@@ -198,12 +215,21 @@ export default function UserHome({ auth, onNavigate }) {
               </select>
             </label>
             <label>Description
-              <textarea value={report.description} onChange={(event) => setReport({ ...report, description: event.target.value })} placeholder="LET US A DESCRIPTION..." rows="3" required />
+              <textarea value={report.description} onChange={(event) => setReport({ ...report, description: event.target.value })} placeholder="Describe what you noticed (10 to 2000 characters)" rows="3" minLength={10} maxLength={2000} required />
             </label>
-            <button type="submit">Report A Spot</button>
-            {reportMessage && <p className="report-note" role="status">{reportMessage}</p>}
+            <button type="submit" disabled={reportBusy}>{reportBusy ? "Saving…" : "Report A Spot"}</button>
+            {(reportError || reportMessage) && <p className="report-note" role={reportError ? "alert" : "status"}>{reportError || reportMessage}</p>}
           </form>
           <div className="report-photo-frame"><img src="/images/user-report-photo.png" alt="Surfeurs réunis sur une plage" /></div>
+        </div>
+        <div className="report-history">
+          <h3>Your recent reports</h3>
+          {reports.length === 0 ? <p>No reports submitted yet.</p> : <ul>
+            {reports.slice(0, 5).map((item) => <li key={item.id}>
+              <div><strong>{item.spot}</strong><span>{item.category} · {new Date(item.createdAt).toLocaleDateString()}</span><p>{item.description}</p></div>
+              <span className={`report-status report-status-${item.status}`}>{item.status}</span>
+            </li>)}
+          </ul>}
         </div>
       </section>
 

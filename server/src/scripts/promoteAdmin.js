@@ -1,4 +1,9 @@
-import { saveStore, store } from "../data/store.js";
+import dotenv from "dotenv";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), "../../.env") });
+const { saveStore, store } = await import("../data/store.js");
 
 const email = process.argv[2]?.trim().toLowerCase();
 if (!email) {

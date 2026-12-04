@@ -338,6 +338,14 @@ a { color: #244d3b; text-decoration: underline; text-underline-offset: 0.13em; }
 }
 .forgot-form .form-notice { top: 63.2%; }
 
+.reset-password-board .auth-heading { top: 13%; }
+.reset-password-form { position: absolute; z-index: 1; inset: 0; color: #71839b; }
+.reset-password-form > .field:nth-child(1) { top: 38%; left: 7.7%; width: 36.65%; }
+.reset-password-form > .field:nth-child(2) { top: 51%; left: 7.7%; width: 36.65%; }
+.reset-password-form .forgot-submit { top: 66%; left: 7.7%; width: 36.65%; height: 5.9%; }
+.reset-password-form .form-notice { top: 75%; }
+.reset-password-board .reset-password-footer { top: 87%; }
+
 @media (max-width: 700px) {
   .stage { display: block; padding: 0; background: #dfe9f4; }
   .auth-board {
@@ -356,7 +364,7 @@ a { color: #244d3b; text-decoration: underline; text-underline-offset: 0.13em; }
     object-fit: cover;
     object-position: right center;
   }
-  .auth-heading, .signup-form, .signin-form, .forgot-form { position: relative; inset: auto; }
+  .auth-heading, .signup-form, .signin-form, .forgot-form, .reset-password-form { position: relative; inset: auto; }
   .auth-heading {
     top: auto;
     left: auto;
@@ -365,7 +373,7 @@ a { color: #244d3b; text-decoration: underline; text-underline-offset: 0.13em; }
   }
   .auth-heading h1 { font-size: 8vw; }
   .auth-heading p { margin-top: 3vw; font-size: 3.5vw; }
-  .signup-form, .signin-form, .forgot-form {
+  .signup-form, .signin-form, .forgot-form, .reset-password-form {
     display: flex;
     flex-direction: column;
     gap: 4.5vw;
@@ -389,7 +397,7 @@ a { color: #244d3b; text-decoration: underline; text-underline-offset: 0.13em; }
   .checkbox-row input { width: 3.6vw; height: 3.6vw; border-radius: 0.7vw; }
   .checkbox-row input:checked::after { font-size: 2.6vw; }
   .primary-button { height: 13vw; border-radius: 4vw; font-size: 4vw; }
-  .signup-form > .field:nth-child(n), .signin-form > .field:first-child, .signin-password, .forgot-form > .field:first-child, .signup-birth-row, .terms-row, .signup-submit, .signin-options, .signin-submit, .forgot-submit, .forgot-form .or-divider, .forgot-footer, .signin-form .or-divider, .social-button:first-child, .social-button:last-child {
+  .signup-form > .field:nth-child(n), .signin-form > .field:first-child, .signin-password, .forgot-form > .field:first-child, .reset-password-form > .field:nth-child(n), .signup-birth-row, .terms-row, .signup-submit, .signin-options, .signin-submit, .forgot-submit, .forgot-form .or-divider, .forgot-footer, .signin-form .or-divider, .social-button:first-child, .social-button:last-child {
     top: auto;
     left: auto;
     right: auto;
