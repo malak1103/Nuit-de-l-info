@@ -1,0 +1,23 @@
+.delete-report{align-self:start;border:1px solid transparent;border-radius:6px;background:transparent;color:#718a82;width:25px;height:25px;font-size:17px;line-height:1}.delete-report:hover{border-color:#5a3934;background:#2c201e;color:#edaa96}.network-indicator.connected{border-color:#356248;background:#153329}
+
+/* Palette littorale claire, accordée au tableau de bord WaveGuard. */
+:root{color:#173b4b;background:#e8f5fb;--bg:#e8f5fb;--panel:#fff;--panel2:#f3f9fc;--line:#dcebf0;--muted:#77909c;--text:#173b4b;--mint:#4d9aa1;--mint2:#3e858d}
+body{background:#e8f5fb;color:#173b4b}
+.rail{background:#f5fbfd;border-color:#dcebf0}
+.brand,.welcome h1,.stat-card>strong,.section-heading h2,.network-card h2,.spots-card h2,.report-body strong,.connection-state strong,.spot-copy strong{color:#173b4b}
+.brand-name span,.rail-label,.eyebrow,.profile-copy span,.local-note,.profile-menu,.nav-count,.breadcrumbs,.stat-meta,.stat-foot,.report-meta,.feed-footer>span,.quiet-button,.network-intro,.connection-state div span,.network-card-foot>span,.spot-copy small,.spot-disclaimer,.page-footer{color:#77909c}
+.nav-link{color:#54717f}.nav-link.active{background:#e1f1f5;color:#22698c}.nav-icon{color:#628695}.nav-link.active .nav-icon{color:#22698c}
+.nav-live-count{background:#dff0f2;color:#347f86}.avatar{background:#dceff0;border-color:#b9d8dd;color:#22698c}
+.topbar,.page-footer{border-color:#dcebf0}.breadcrumbs strong{color:#173b4b}.breadcrumbs span{color:#91aab4}
+.local-pill{border-color:#c3dfe4;color:#347f86}.icon-button,.more-button{border-color:#dcebf0;color:#54717f}
+.welcome h1 span{color:#4d9aa1}.welcome-copy{color:#637f8c}
+.button-primary{background:#22698c;border-color:#22698c;color:#fff}.button-primary:hover{background:#1b5878}.button-secondary{background:#f3f9fc;color:#22698c;border-color:#c9e0e7}.button-secondary:hover{border-color:#4d9aa1}
+.hero-art{border-color:#a9d2dc;background:linear-gradient(180deg,#c8eaf2 0%,#8dc9d6 52%,#4d9aa1 100%)}.sun{background:linear-gradient(135deg,#fff1b8,#e8aa26);opacity:.95;box-shadow:0 0 48px #e8aa2640}.sun-line{border-color:#ffffff99}.wave-back{background:#4b9aa5}.wave-mid{background:#287b8e}.wave-front{background:#173b4b}.art-coordinate,.art-label{color:#173b4b}.art-label{color:#eaf8fb}
+.stat-card,.reports-panel,.network-card,.spots-card{background:#fff;border-color:#dcebf0}.status-stat{background:#eff8fa;border-color:#cbe4e9}.stat-icon.teal{background:#e1f1f5;color:#347f86}.stat-icon.coral{background:#fff1df;color:#b97724}.stat-icon.blue{background:#e3f1f7;color:#347a9b}
+.live-tag,.heading-live,.stat-positive,.text-link,.report-meta span:first-child,.help-button{color:#347f86}.privacy-dot,.live-tag i,.heading-live i,.network-indicator i{background:#4d9aa1}.status-pulse{background:#4d9aa1;box-shadow:0 0 0 4px #4d9aa122}.sparkline i{background:#4d9aa1}
+.empty-state strong{color:#31576a}.empty-state>span:last-child,.report-body p{color:#637f8c}.empty-icon{color:#4d9aa1}.report-item,.feed-footer,.network-card-foot,.spot-row,.spot-disclaimer{border-color:#e2eef2}.report-type-icon{background:#e5f1e4;color:#577d3b}.report-type-icon.chemical{background:#fff1df;color:#b97724}.report-type-icon.bacteriologique{background:#eeeafb;color:#7166a6}
+.network-indicator{border-color:#c9e0e7}.network-indicator.connected{border-color:#8fc6bd;background:#e4f3ee}.connection-state{background:#f3f9fc;border-color:#dcebf0}.connection-icon{background:#dff0f2;color:#347f86}.spot-green{background:#e5f1e4;color:#577d3b}.spot-blue{background:#e3f1f7;color:#347a9b}.spot-sand{background:#fff4d8;color:#ad8127}.spot-wave{color:#4d9aa1}
+.room-code-wrap{border-color:#8fc6bd}.room-code-wrap>span{color:#77909c}.room-code-wrap button{color:#22698c}
+.dialog{background:#fff;border-color:#c9e0e7;color:#173b4b;box-shadow:0 25px 100px #173b4b26}.dialog::backdrop{background:#173b4b66}.dialog-close{color:#77909c}.dialog-copy{color:#637f8c}.dialog label{color:#31576a}.dialog input,.dialog select,.dialog textarea{background:#f7fbfd;border-color:#c9e0e7;color:#173b4b}.dialog input:focus,.dialog select:focus,.dialog textarea:focus{border-color:#4d9aa1}.dialog input::placeholder,.dialog textarea::placeholder{color:#8aa2ad}.form-hint{color:#6b8793}.form-hint span,.info-steps p span{color:#347f86}.info-steps{background:#f3f9fc;border-color:#dcebf0}.info-steps p{color:#31576a}
+.toast{background:#173b4b;color:#fff;box-shadow:0 5px 25px #173b4b33}
+.delete-report{color:#77909c}.delete-report:hover{border-color:#efc5b9;background:#fff2ee;color:#aa5948}

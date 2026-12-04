@@ -23,10 +23,7 @@ export function attachRealtimeHub(server) {
   webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   server.on("upgrade", (request, socket, head) => {
     const requestUrl = new URL(request.url, "http://localhost");
-    if (requestUrl.pathname !== "/ws") {
-      socket.destroy();
-      return;
-    }
+    if (requestUrl.pathname !== "/ws") return;
     webSocketServer.handleUpgrade(request, socket, head, (client) => {
       webSocketServer.emit("connection", client, request);
     });

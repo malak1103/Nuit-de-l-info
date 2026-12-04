@@ -11,13 +11,15 @@ const [{ default: app }, { attachRealtimeHub }, { startWeatherMonitor }] = await
   import("./services/realtimeHub.js"),
   import("./services/weatherMonitor.js")
 ]);
+const { attachSignaling } = await import("./modules/realtime/signaling.js");
 
 const PORT = process.env.PORT || 3000;
 
 const server = http.createServer(app);
 attachRealtimeHub(server);
+attachSignaling(server);
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
   console.log(`WaveGuard démarré sur http://localhost:${PORT}`);
   startWeatherMonitor();
 });
