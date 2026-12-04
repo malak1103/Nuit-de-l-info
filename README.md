@@ -38,6 +38,8 @@ HTTPS ou `localhost`, nécessaires aux API navigateur employées.
 
 Le créateur du cercle est l’hôte et relaie les signalements entre les membres
 connectés. Le relais est un navigateur participant, pas un serveur WaveGuard.
+Les deux personnes doivent ouvrir la même version HTTPS du site ; l’hôte garde
+sa page ouverte et partage le code affiché.
 
 ## Temps, code et coût
 
@@ -61,7 +63,11 @@ contrôlées par le projet. Aucun relais TURN n’est configuré.
 - Chaque membre garde sa propre copie locale. Effacer les données du
   navigateur efface cette copie ; il n’existe pas de sauvegarde centrale.
 - L’hôte doit rester connecté pour accueillir des membres. Les connexions
-  WebRTC peuvent échouer selon les pare-feux ou réseaux.
+  WebRTC direct peuvent échouer selon les pare-feux, VPN ou NAT des deux
+  réseaux. Le serveur PeerJS sert à la signalisation ; le projet ne configure
+  pas de relais TURN. Certains réseaux nécessitent un TURN pour permettre la
+  connexion. Dans ce cas, l’interface affiche une erreur de connexion ; essaie
+  un autre réseau pour la démonstration.
 - Le code de cercle ne vérifie pas l’identité des membres. Une observation peut
   être fausse ; la modération est locale et la suppression d’une copie ne
   supprime pas celles déjà reçues par les autres.
