@@ -37,3 +37,13 @@ export function updateStatus(req, res) {
     return sendError(res, error);
   }
 }
+
+export function deleteReport(req, res) {
+  try {
+    const deleted = pollutionService.deletePollutionReport(req.params.id);
+    if (!deleted) return res.status(404).json({ success: false, message: "Signalement introuvable." });
+    return res.status(200).json({ success: true, data: { id: req.params.id } });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}

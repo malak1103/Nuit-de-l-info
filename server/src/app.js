@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { resolve } from "node:path";
 import pollutionRoutes from "./modules/pollution/pollution.routes.js";
 import terminalRoutes from "./modules/terminal/terminal.routes.js";
 import siteRoutes from "./modules/site/site.routes.js";
@@ -9,6 +10,9 @@ const app = express();
 app.use(cors());
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 app.use(express.json());
+
+// En production, Express sert aussi le build React ; Vite le sert en développement.
+app.use(express.static(resolve(process.cwd(), "dist")));
 
 app.use("/api/pollution", pollutionRoutes);
 app.use("/api/terminal", terminalRoutes);

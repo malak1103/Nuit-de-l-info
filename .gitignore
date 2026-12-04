@@ -1,2 +1,4 @@
 server/data/*.sqlite
 server/data/*.sqlite-*
+node_modules/
+dist/

@@ -87,6 +87,11 @@ export function updatePollutionStatus(id, status) {
   return result.changes === 0 ? null : getPollutionReport(id);
 }
 
+export function deletePollutionReport(id) {
+  const result = database.prepare("DELETE FROM pollution_reports WHERE id = ?").run(id);
+  return result.changes > 0;
+}
+
 export function clearPollutionReports() {
   database.exec("DELETE FROM pollution_reports");
 }
