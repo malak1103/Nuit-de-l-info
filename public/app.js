@@ -48,9 +48,10 @@
   }
   function validReport(report) { return report && typeof report.id === "string" && typeof report.description === "string" && report.description.length <= 500 && Object.hasOwn(TYPES, report.type) && typeof report.spotId === "string" && typeof report.createdAt === "string"; }
   function attachConnection(connection, isHost) {
-    connection.on("open", () => { clearTimeout(connectionTimers.get(connection)); connections.set(connection.peer, connection); peerCount(); if (isHost) send(connection, { type: "hello", hostId: peer.id }); else if (peer?.id) send(connection, { type: "hello", hostId: peer.id }); });
+    let wasOpened = false;
+    connection.on("open", () => { wasOpened = true; clearTimeout(connectionTimers.get(connection)); connections.set(connection.peer, connection); peerCount(); if (isHost) send(connection, { type: "hello", hostId: peer.id }); else if (peer?.id) send(connection, { type: "hello", hostId: peer.id }); });
     connection.on("data", (message) => receive(connection, message));
-    connection.on("close", () => { clearTimeout(connectionTimers.get(connection)); connections.delete(connection.peer); peerCount(); });
+    connection.on("close", () => { clearTimeout(connectionTimers.get(connection)); connections.delete(connection.peer); peerCount(); if (!wasOpened) { const message = "Le canal P2P s’est fermé avant la connexion. Le réseau peut bloquer WebRTC."; setConnectionMessage("Connexion échouée", message, "Essaie un autre réseau ou vérifie le code du cercle."); showToast(message); } });
     connection.on("error", (error) => { clearTimeout(connectionTimers.get(connection)); connections.delete(connection.peer); peerCount(); const message = peerErrorMessage(error?.type); setConnectionMessage("Connexion échouée", message, "Vérifie le code, l’hôte et le réseau des deux PC."); showToast(message); });
   }
   function startPeer(id) {
