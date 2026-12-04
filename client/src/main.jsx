@@ -2,9 +2,8 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import AdminConsole from "./admin.jsx";
 import UserHome from "./user-home.jsx";
+import { API_URL } from "./api.js";
 import "./styles.css";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 async function request(path, body) {
   let response;

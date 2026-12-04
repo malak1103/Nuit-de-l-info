@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { API_URL } from "./api.js";
 import "./user-home.css";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 async function userRequest(path, auth, { method = "GET", body } = {}) {
   let response;

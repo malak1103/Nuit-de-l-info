@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Le front-end appelle le backend a `http://localhost:3000/api` par defaut. Pour utiliser une autre adresse, definir `VITE_API_URL` (par exemple `http://localhost:3000/api`).
+En developpement, Vite transmet `/api` et `/ws` au backend sur `http://localhost:3000`. Le navigateur utilise ainsi la meme origine et n'a pas besoin d'une adresse `localhost` integree au code. En production, configurez le serveur web pour transmettre `/api` au backend et `/ws` a son WebSocket. Si le backend est heberge sur une autre adresse publique, definissez `VITE_API_URL` (par exemple `https://api.example.com/api`) avant la compilation.
 
 Les pages `Sign In` et `Sign Up` sont reliees aux routes `/auth/login` et `/auth/register`. La page `Forgot Password?` reprend le design fourni ; l'envoi d'e-mail de reinitialisation attend la configuration d'un service d'e-mail cote backend. Les boutons Google et Facebook sont presents comme dans la maquette, mais leur authentification OAuth n'est pas configuree.
 

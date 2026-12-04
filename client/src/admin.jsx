@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { API_URL } from "./api.js";
 import "./admin.css";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 async function adminRequest(auth, path, { method = "GET", body } = {}) {
   let response;
