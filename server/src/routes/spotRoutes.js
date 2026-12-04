@@ -21,8 +21,19 @@ const numericConditions = {
 const textConditions = new Set(["waveDirection", "windDirection"]);
 
 function publicSpot(spot) {
-  const { id, name, city, description, latitude, longitude, conditions, createdAt, updatedAt } = spot;
-  return { id, name, city, description, latitude, longitude, conditions, createdAt, updatedAt };
+  const { id, name, city, description, latitude, longitude, category, imageUrl, conditions, createdAt, updatedAt } = spot;
+  return { id, name, city, description, latitude, longitude, category, imageUrl, conditions, createdAt, updatedAt };
+}
+
+function validImageUrl(value) {
+  if (typeof value !== "string" || value.length > 1_500_000) return false;
+  if (value === "") return true;
+  if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) return true;
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 function findActiveSpot(spotId) {
@@ -108,6 +119,8 @@ router.post("/", (req, res) => {
   const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
   const city = typeof req.body.city === "string" ? req.body.city.trim() : "";
   const description = req.body.description === undefined ? "" : req.body.description;
+  const category = typeof req.body.category === "string" ? req.body.category.trim() : "";
+  const imageUrl = req.body.imageUrl === undefined ? "" : req.body.imageUrl;
   const coordinates = parseCoordinates(req.body.latitude, req.body.longitude);
 
   if (name.length < 2 || name.length > 100 || city.length < 2 || city.length > 100) {
@@ -115,6 +128,9 @@ router.post("/", (req, res) => {
   }
   if (typeof description !== "string" || description.trim().length > 500) {
     return res.status(400).json({ success: false, message: "La description doit contenir au maximum 500 caracteres." });
+  }
+  if (category.length > 80 || !validImageUrl(imageUrl)) {
+    return res.status(400).json({ success: false, message: "Categorie ou image invalide (image limitee a 1,5 Mo)." });
   }
   if (!coordinates) {
     return res.status(400).json({ success: false, message: "Coordonnees invalides. Indiquez une latitude et une longitude valides." });
@@ -130,6 +146,8 @@ router.post("/", (req, res) => {
     city,
     description: description.trim(),
     ...coordinates,
+    category,
+    imageUrl,
     conditions: null,
     isActive: true,
     createdAt: now,
@@ -212,7 +230,7 @@ router.patch("/:spotId", (req, res) => {
   if (!spot) {
     return res.status(404).json({ success: false, message: "Spot introuvable." });
   }
-  const allowedFields = new Set(["name", "city", "description", "latitude", "longitude"]);
+  const allowedFields = new Set(["name", "city", "description", "latitude", "longitude", "category", "imageUrl"]);
   const fields = Object.keys(req.body);
   if (fields.length === 0 || fields.some((field) => !allowedFields.has(field))) {
     return res.status(400).json({ success: false, message: "Fournissez un ou plusieurs champs de spot autorises." });
@@ -234,6 +252,18 @@ router.patch("/:spotId", (req, res) => {
       return res.status(400).json({ success: false, message: "La description doit contenir au maximum 500 caracteres." });
     }
     updates.description = req.body.description.trim();
+  }
+  if (Object.hasOwn(req.body, "category")) {
+    if (typeof req.body.category !== "string" || req.body.category.trim().length > 80) {
+      return res.status(400).json({ success: false, message: "Categorie invalide." });
+    }
+    updates.category = req.body.category.trim();
+  }
+  if (Object.hasOwn(req.body, "imageUrl")) {
+    if (!validImageUrl(req.body.imageUrl)) {
+      return res.status(400).json({ success: false, message: "Image invalide (URL HTTPS ou image PNG, JPEG ou WebP de moins de 1,5 Mo)." });
+    }
+    updates.imageUrl = req.body.imageUrl;
   }
   if (Object.hasOwn(req.body, "latitude") || Object.hasOwn(req.body, "longitude")) {
     const coordinates = parseCoordinates(

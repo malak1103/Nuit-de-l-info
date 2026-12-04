@@ -26,7 +26,7 @@ Les jetons expirent apres sept jours. La deconnexion invalide le jeton utilise.
 
 | Methode | Route | Acces | Description |
 | --- | --- | --- | --- |
-| POST | `/api/auth/register` | Public | Cree un compte avec `name`, `email`, `password` |
+| POST | `/api/auth/register` | Public | Cree un compte avec `name`, `email`, `password`, et optionnellement `dateOfBirth` (ISO `YYYY-MM-DD`) et `gender` (`female`, `male`, `nonbinary`, `prefer-not-to-say`) |
 | POST | `/api/auth/login` | Public | Connecte avec `email`, `password` |
 | POST | `/api/auth/logout` | Connecte | Invalide le jeton courant |
 | GET | `/api/users/me` | Connecte | Consulte son profil |
@@ -43,12 +43,12 @@ La consultation des spots est publique. La creation, la modification, l'archivag
 | --- | --- | --- | --- |
 | GET | `/api/spots` | Public | Liste les spots actifs ; filtres optionnels `city` et `q` |
 | GET | `/api/spots/:spotId` | Public | Consulte les details et conditions d'un spot |
-| POST | `/api/spots` | Admin | Cree un spot avec `name`, `city`, optionnellement `description`, `latitude`, `longitude` |
-| PATCH | `/api/spots/:spotId` | Admin | Modifie les informations du spot |
+| POST | `/api/spots` | Admin | Cree un spot avec `name`, `city`, optionnellement `description`, `latitude`, `longitude`, `category` et `imageUrl` |
+| PATCH | `/api/spots/:spotId` | Admin | Modifie les informations, la categorie ou l'image du spot |
 | PATCH | `/api/spots/:spotId/conditions` | Admin | Met a jour les conditions observees |
 | DELETE | `/api/spots/:spotId` | Admin | Archive le spot sans casser les references des anciennes sessions |
 
-Les conditions enregistrees peuvent inclure les vagues, le vent, les rafales, la maree, la temperature de la mer et le code meteo WMO. Les conditions manuelles restent possibles.
+Les conditions enregistrees peuvent inclure les vagues, le vent, les rafales, la maree, la temperature de la mer et le code meteo WMO. Les conditions manuelles restent possibles. Les images acceptees sont les URL HTTPS ou les images PNG, JPEG et WebP stockees en base64, limitees a 1,5 Mo. Les coordonnees sont optionnelles, mais necessaires a l'actualisation meteo automatique.
 
 ## Actualisation meteo et alertes
 

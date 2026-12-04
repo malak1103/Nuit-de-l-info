@@ -25,6 +25,8 @@ database.exec(`
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
     home_spot TEXT NOT NULL DEFAULT '',
     surf_level TEXT NOT NULL DEFAULT '',
+    date_of_birth TEXT NOT NULL DEFAULT '',
+    gender TEXT NOT NULL DEFAULT '',
     password_salt TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     created_at TEXT NOT NULL,
@@ -47,6 +49,8 @@ database.exec(`
     description TEXT NOT NULL DEFAULT '',
     latitude REAL,
     longitude REAL,
+    category TEXT NOT NULL DEFAULT '',
+    image_url TEXT NOT NULL DEFAULT '',
     conditions_json TEXT,
     is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
     created_at TEXT NOT NULL,
@@ -94,6 +98,19 @@ if (!userColumns.has("role")) {
 if (!userColumns.has("status")) {
   database.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended'));");
 }
+if (!userColumns.has("date_of_birth")) {
+  database.exec("ALTER TABLE users ADD COLUMN date_of_birth TEXT NOT NULL DEFAULT '';");
+}
+if (!userColumns.has("gender")) {
+  database.exec("ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT '';");
+}
+const spotColumns = new Set(database.prepare("PRAGMA table_info(spots)").all().map((column) => column.name));
+if (!spotColumns.has("category")) {
+  database.exec("ALTER TABLE spots ADD COLUMN category TEXT NOT NULL DEFAULT '';");
+}
+if (!spotColumns.has("image_url")) {
+  database.exec("ALTER TABLE spots ADD COLUMN image_url TEXT NOT NULL DEFAULT '';");
+}
 
 function emptyStore() {
   return { users: [], authSessions: [], surfSessions: [], spots: [], weatherAlerts: [] };
@@ -105,11 +122,17 @@ function storeFromLegacyFile() {
     users: Array.isArray(parsed.users) ? parsed.users.map((user) => ({
       ...user,
       role: user.role || "user",
-      status: user.status || "active"
+      status: user.status || "active",
+      dateOfBirth: user.dateOfBirth || "",
+      gender: user.gender || ""
     })) : [],
     authSessions: Array.isArray(parsed.authSessions) ? parsed.authSessions : [],
     surfSessions: Array.isArray(parsed.surfSessions) ? parsed.surfSessions : [],
-    spots: Array.isArray(parsed.spots) ? parsed.spots : [],
+    spots: Array.isArray(parsed.spots) ? parsed.spots.map((spot) => ({
+      ...spot,
+      category: spot.category || "",
+      imageUrl: spot.imageUrl || ""
+    })) : [],
     weatherAlerts: Array.isArray(parsed.weatherAlerts) ? parsed.weatherAlerts : []
   };
 }
@@ -118,6 +141,7 @@ function storeFromDatabase() {
   return {
     users: database.prepare(`
       SELECT id, name, email, role, status, home_spot AS homeSpot, surf_level AS surfLevel,
+             date_of_birth AS dateOfBirth, gender,
              password_salt AS passwordSalt, password_hash AS passwordHash,
              created_at AS createdAt, updated_at AS updatedAt
       FROM users
@@ -135,7 +159,7 @@ function storeFromDatabase() {
       FROM surf_sessions
     `).all(),
     spots: database.prepare(`
-      SELECT id, name, city, description, latitude, longitude,
+      SELECT id, name, city, description, latitude, longitude, category, image_url AS imageUrl,
              conditions_json AS conditionsJson, is_active AS isActive,
              created_at AS createdAt, updated_at AS updatedAt
       FROM spots
@@ -159,11 +183,12 @@ function storeFromDatabase() {
 export const store = migrateLegacyJson ? storeFromLegacyFile() : storeFromDatabase();
 
 const upsertUser = database.prepare(`
-    INSERT INTO users (id, name, email, role, status, home_spot, surf_level, password_salt, password_hash, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users (id, name, email, role, status, home_spot, surf_level, date_of_birth, gender, password_salt, password_hash, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name, email = excluded.email, role = excluded.role, status = excluded.status,
       home_spot = excluded.home_spot, surf_level = excluded.surf_level,
+      date_of_birth = excluded.date_of_birth, gender = excluded.gender,
       password_salt = excluded.password_salt, password_hash = excluded.password_hash,
       created_at = excluded.created_at, updated_at = excluded.updated_at
   `);
@@ -175,11 +200,12 @@ const upsertAuthSession = database.prepare(`
       created_at = excluded.created_at, expires_at = excluded.expires_at
   `);
 const upsertSpot = database.prepare(`
-    INSERT INTO spots (id, name, city, description, latitude, longitude, conditions_json, is_active, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO spots (id, name, city, description, latitude, longitude, category, image_url, conditions_json, is_active, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name, city = excluded.city, description = excluded.description,
-      latitude = excluded.latitude, longitude = excluded.longitude, conditions_json = excluded.conditions_json,
+      latitude = excluded.latitude, longitude = excluded.longitude,
+      category = excluded.category, image_url = excluded.image_url, conditions_json = excluded.conditions_json,
       is_active = excluded.is_active, created_at = excluded.created_at, updated_at = excluded.updated_at
   `);
 const upsertSurfSession = database.prepare(`
@@ -218,13 +244,15 @@ export function saveStore() {
     for (const user of store.users) {
       upsertUser.run(
         user.id, user.name, user.email, user.role || "user", user.status || "active",
-        user.homeSpot || "", user.surfLevel || "", user.passwordSalt, user.passwordHash,
+        user.homeSpot || "", user.surfLevel || "", user.dateOfBirth || "", user.gender || "",
+        user.passwordSalt, user.passwordHash,
         user.createdAt, user.updatedAt
       );
     }
     for (const spot of store.spots) {
       upsertSpot.run(
         spot.id, spot.name, spot.city, spot.description || "", spot.latitude ?? null, spot.longitude ?? null,
+        spot.category || "", spot.imageUrl || "",
         spot.conditions ? JSON.stringify(spot.conditions) : null, spot.isActive === false ? 0 : 1,
         spot.createdAt, spot.updatedAt
       );

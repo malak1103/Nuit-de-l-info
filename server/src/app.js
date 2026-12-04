@@ -10,7 +10,7 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 const app = express();
 
 app.use(cors());
-app.use(express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "2mb" }));
 app.use((req, res, next) => {
   req.body ??= {};
   next();

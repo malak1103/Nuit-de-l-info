@@ -13,8 +13,8 @@ const PASSWORD_KEY_LENGTH = 64;
 const AUTH_SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function publicUser(user) {
-  const { id, name, email, role, status, homeSpot, surfLevel, createdAt, updatedAt } = user;
-  return { id, name, email, role, status, homeSpot, surfLevel, createdAt, updatedAt };
+  const { id, name, email, role, status, homeSpot, surfLevel, dateOfBirth, gender, createdAt, updatedAt } = user;
+  return { id, name, email, role, status, homeSpot, surfLevel, dateOfBirth, gender, createdAt, updatedAt };
 }
 
 export async function hashPassword(password) {

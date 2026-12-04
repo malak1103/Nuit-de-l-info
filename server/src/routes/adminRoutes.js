@@ -41,6 +41,9 @@ router.get("/users", (req, res) => {
     .map((user) => ({
       ...publicUser(user),
       sessionsCount: store.surfSessions.filter((session) => session.userId === user.id).length,
+      lastSession: store.surfSessions
+        .filter((session) => session.userId === user.id)
+        .reduce((latest, session) => !latest || Date.parse(session.startedAt) > Date.parse(latest) ? session.startedAt : latest, null),
       currentlySurfing: store.surfSessions.some((session) => session.userId === user.id && session.endedAt === null)
     }));
 
