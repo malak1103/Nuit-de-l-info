@@ -75,3 +75,16 @@ Après déploiement, Firefox doit recevoir une page HTML sur `/`, tandis que
   qualité de l’eau.
 - Le partage P2P dépend de la disponibilité de PeerJS Cloud et des connexions
   WebRTC des appareils.
+
+## Promouvoir un compte administrateur
+
+Inscris d’abord le compte sur le site. Pour lui attribuer le rôle admin, exécute
+la commande dans l’environnement backend qui utilise la base de production :
+
+```sh
+npm run admin:promote -- adresse@example.com
+```
+
+Sur Render, utilise le Shell du Web Service et le même `DATABASE_PATH` que le
+serveur. Déconnecte-toi puis reconnecte-toi après la promotion. Ne lance pas
+cette commande depuis une base locale si tu veux modifier le compte en ligne.
